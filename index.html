@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test File Generator</title>
+<style>
+  :root{--ink:#1D1D1F;--slate:#6E6E73;--paper:#FFFFFF;--mist:#F5F5F7;--hair:rgba(0,0,0,.10);--signal:#5E5CE6}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;background:var(--mist);color:var(--ink);display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px}
+  .card{background:var(--paper);border:1px solid var(--hair);border-radius:16px;padding:32px;max-width:420px;width:100%}
+  h1{font-size:20px;margin:0 0 4px}
+  p.sub{color:var(--slate);font-size:13px;margin:0 0 24px}
+  label{display:block;font-size:13px;font-weight:600;margin:16px 0 6px}
+  select,input{width:100%;padding:10px 12px;border:1px solid var(--hair);border-radius:8px;font-size:14px;background:var(--paper);color:var(--ink)}
+  .row{display:flex;gap:8px}
+  .row > *{flex:1}
+  button{margin-top:24px;width:100%;padding:12px;border:0;border-radius:8px;background:var(--signal);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+  button:active{opacity:.85}
+  .foot{margin-top:20px;font-size:12px;color:var(--slate);text-align:center}
+  .foot a{color:var(--signal);text-decoration:none}
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>Test File Generator</h1>
+    <p class="sub">Generate a dummy file of an exact size, entirely in your browser. Nothing is uploaded.</p>
+
+    <label for="fmt">Format</label>
+    <select id="fmt">
+      <option value="bin">Binary (.bin)</option>
+      <option value="txt">Text (.txt)</option>
+      <option value="csv">CSV (.csv)</option>
+      <option value="json">JSON (.json)</option>
+    </select>
+
+    <label for="size">Size</label>
+    <div class="row">
+      <input id="size" type="number" min="1" value="1" />
+      <select id="unit">
+        <option value="1">Bytes</option>
+        <option value="1000">KB (1,000 bytes)</option>
+        <option value="1000000" selected>MB (1,000,000 bytes)</option>
+        <option value="1000000000">GB (1,000,000,000 bytes)</option>
+      </select>
+    </div>
+
+    <button id="go">Generate & download</button>
+    <p class="foot">Made by <a href="https://byterivet.com" target="_blank" rel="noopener">ByteRivet</a> — full multi-format file toolkit at byterivet.com</p>
+  </div>
+
+<script>
+document.getElementById('go').addEventListener('click', () => {
+  const fmt = document.getElementById('fmt').value;
+  const size = Math.max(1, parseInt(document.getElementById('size').value, 10) || 1);
+  const unit = parseInt(document.getElementById('unit').value, 10);
+  const bytes = size * unit;
+
+  let mime = 'application/octet-stream';
+  let filler;
+  if (fmt === 'txt') { mime = 'text/plain'; filler = () => 'A'; }
+  else if (fmt === 'csv') { mime = 'text/csv'; filler = () => 'a,b,c\n'; }
+  else if (fmt === 'json') { mime = 'application/json'; filler = null; }
+  else { filler = null; }
+
+  let blob;
+  if (fmt === 'json') {
+    const pad = 'x'.repeat(Math.max(0, bytes - 20));
+    blob = new Blob([`{"padding":"${pad}"}`], { type: mime });
+  } else if (filler) {
+    const unitStr = filler();
+    const repeats = Math.ceil(bytes / unitStr.length);
+    blob = new Blob([unitStr.repeat(repeats).slice(0, bytes)], { type: mime });
+  } else {
+    blob = new Blob([new Uint8Array(bytes)], { type: mime });
+  }
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `test-file-${size}${document.getElementById('unit').selectedOptions[0].textContent.split(' ')[0]}.${fmt}`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+});
+</script>
+</body>
+</html>
